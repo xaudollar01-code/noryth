@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NORYTH — Property & Asset Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root {
+  --gold:#c9a84c;--gold-l:#e8c97a;--gold-d:#8a6828;--gold-glow:rgba(201,168,76,0.3);
+  --bg:#060810;--surface:rgba(255,255,255,0.038);--surface-hover:rgba(255,255,255,0.065);
+  --border:rgba(255,255,255,0.08);--border-gold:rgba(201,168,76,0.28);
+  --text:#e8eaf0;--text-muted:rgba(255,255,255,0.38);--text-dim:rgba(255,255,255,0.22);
+  --green:#22c55e;--red:#ef4444;--blue:#3b82f6;
+  --radius:14px;--radius-sm:8px;--radius-lg:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+.font-display{font-family:'Cormorant Garamond',serif}
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(201,168,76,0.25);border-radius:4px}
+/* Scene */
+#scene{position:fixed;inset:0;z-index:0;background:url('https://images.unsplash.com/photo-1486325212027-8081e485255e?w=1920&q=80') center/cover no-repeat}
+#scene-overlay{position:fixed;inset:0;z-index:1;background:linear-gradient(145deg,rgba(6,8,16,0.95) 0%,rgba(10,14,24,0.9) 50%,rgba(6,8,16,0.97) 100%)}
+/* Glass system */
+.glass{background:var(--surface);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);border:1px solid var(--border)}
+.glass-gold{background:rgba(201,168,76,0.07);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border-gold)}
+.glass-dark{background:rgba(6,10,18,0.82);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.055)}
+/* Gold text */
+.gold-text{background:linear-gradient(135deg,var(--gold-d) 0%,var(--gold) 35%,var(--gold-l) 60%,var(--gold) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+/* Buttons */
+.btn-gold{background:linear-gradient(135deg,var(--gold-d),var(--gold) 50%,var(--gold-l));color:#140e00;font-weight:600;letter-spacing:.04em;border:none;cursor:pointer;transition:all .25s;box-shadow:0 4px 18px rgba(201,168,76,0.22);font-family:'Outfit',sans-serif}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(201,168,76,0.38);filter:brightness(1.08)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-muted);cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif}
+.btn-ghost:hover{background:var(--surface-hover);border-color:rgba(255,255,255,0.15);color:var(--text)}
+.btn-danger{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);color:#f87171;cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif}
+.btn-danger:hover{background:rgba(239,68,68,0.18)}
+/* Inputs */
+.inp{background:rgba(255,255,255,0.042);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:9px 13px;width:100%;font-family:'Outfit',sans-serif;font-size:13px;transition:all .2s}
+.inp:focus{outline:none;border-color:var(--gold);background:rgba(201,168,76,0.055);box-shadow:0 0 0 3px rgba(201,168,76,0.12)}
+.inp::placeholder{color:var(--text-dim)}
+textarea.inp{resize:vertical;min-height:72px}
+select.inp option{background:#0d1520;color:var(--text)}
+/* Labels */
+.lbl{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-bottom:5px;margin-top:12px}
+/* Sidebar */
+.sitem{display:flex;align-items:center;gap:9px;padding:9px 14px;border-radius:var(--radius-sm);cursor:pointer;font-size:13px;color:var(--text-muted);border:1px solid transparent;transition:all .18s}
+.sitem:hover{background:var(--surface-hover);color:var(--text);border-color:var(--border)}
+.sitem.active{background:rgba(201,168,76,0.1);border-color:var(--border-gold);color:var(--gold-l)}
+/* Unit buttons */
+.ubt{width:100%;text-align:left;padding:8px 12px;border-radius:var(--radius-sm);cursor:pointer;font-size:12.5px;border:1px solid transparent;background:transparent;color:var(--text-muted);transition:all .18s;display:flex;align-items:center;justify-content:space-between;font-family:'Outfit',sans-serif}
+.ubt:hover{background:var(--surface-hover);color:var(--text)}
+.ubt.active{background:rgba(201,168,76,0.09);border-color:var(--border-gold);color:var(--gold-l)}
+/* Check cells */
+.cc{width:34px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;border:1px solid rgba(255,255,255,0.09);background:rgba(255,255,255,0.025);transition:all .18s}
+.cc:hover{transform:scale(1.1)}
+.cc.ok{background:rgba(34,197,94,0.14);border-color:rgba(34,197,94,0.38);color:#4ade80}
+.cc.no{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.28);color:#f87171}
+.amc input{background:rgba(255,255,255,0.038);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:3px 7px;width:68px;font-size:11.5px;text-align:center;font-family:'Outfit',sans-serif}
+.amc input:focus{outline:none;border-color:var(--gold)}
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.03em}
+.b-g{background:rgba(34,197,94,0.13);color:#4ade80;border:1px solid rgba(34,197,94,0.28)}
+.b-r{background:rgba(239,68,68,0.11);color:#f87171;border:1px solid rgba(239,68,68,0.24)}
+.b-gold{background:rgba(201,168,76,0.13);color:var(--gold-l);border:1px solid var(--border-gold)}
+.b-blue{background:rgba(59,130,246,0.13);color:#93c5fd;border:1px solid rgba(59,130,246,0.25)}
+/* Page transitions */
+.page{display:none;animation:pzoom .28s ease}
+.page.active{display:block}
+@keyframes pzoom{from{opacity:0;transform:scale(.975)}to{opacity:1;transform:scale(1)}}
+/* Stagger */
+.si{opacity:0;transform:translateY(14px);animation:sup .38s ease forwards}
+@keyframes sup{to{opacity:1;transform:translateY(0)}}
+/* Modal */
+.modal-wrap{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.72);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;animation:fadein .18s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.modal-box{background:#0c1420;border:1px solid rgba(201,168,76,0.2);border-radius:22px;padding:30px;width:90%;max-width:500px;box-shadow:0 40px 80px rgba(0,0,0,0.65);animation:mup .25s ease}
+@keyframes mup{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+/* Stat card */
+.sc{background:var(--surface);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:var(--radius);padding:22px;transition:all .3s}
+.sc:hover{transform:translateY(-3px);border-color:rgba(201,168,76,0.18)}
+/* Table */
+.th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);padding:7px 10px}
+.tr{border-bottom:1px solid rgba(255,255,255,0.038);transition:background .12s}
+.tr:hover{background:rgba(255,255,255,0.018)}
+/* Code display */
+.code-disp{font-family:'Courier New',monospace;letter-spacing:.28em;background:rgba(201,168,76,0.1);border:1px solid var(--border-gold);border-radius:7px;padding:6px 14px;color:var(--gold-l);font-size:16px;font-weight:700;display:inline-block}
+/* Receipt */
+@media print{
+  body>*:not(#receipt-print){display:none!important}
+  #receipt-print{display:block!important;position:fixed;inset:0;background:#fff;z-index:9999;padding:40px}
+}
+#receipt-print{display:none}
+/* Notification banner */
+.notif{background:linear-gradient(135deg,rgba(201,168,76,0.1),rgba(201,168,76,0.045));border:1px solid var(--border-gold);border-radius:var(--radius);padding:15px 18px;margin-bottom:18px}
+/* Chart container */
+#perf-chart-wrap{position:relative;height:280px}
+/* Login */
+#login-screen{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+#app{display:none;position:fixed;inset:0;z-index:10;display:none;flex-direction:column}
+/* Divider */
+.div{height:1px;background:var(--border);margin:16px 0}
+/* Pill */
+.pill{padding:5px 13px;border-radius:20px;font-size:11.5px;border:1px solid var(--border-gold);color:var(--gold-l);background:rgba(201,168,76,0.08);cursor:pointer;transition:all .2s}
+.pill:hover{background:rgba(201,168,76,0.14);transform:scale(1.03)}
+/* Section title */
+.stitle{font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:600;color:var(--text);letter-spacing:.015em}
+/* Scrollable panels */
+.scroll-y{overflow-y:auto;overflow-x:hidden}
+.scroll-x{overflow-x:auto;overflow-y:visible}
+</style>
+</head>
+<body>
+
+<!-- Bg -->
+<div id="scene"></div>
+<div id="scene-overlay"></div>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="login-screen">
+  <div class="glass" style="border-radius:24px;padding:52px 44px;width:100%;max-width:410px;box-shadow:0 50px 100px rgba(0,0,0,0.55);border-color:rgba(201,168,76,0.14)">
+    <div class="text-center" style="margin-bottom:36px">
+      <div class="font-display gold-text" style="font-size:46px;font-weight:600;letter-spacing:.24em">NORYTH</div>
+      <div style="font-size:10.5px;letter-spacing:.22em;color:var(--text-dim);text-transform:uppercase;margin-top:5px">Property &amp; Asset Management</div>
+    </div>
+    <label class="lbl" style="margin-top:0">Access Password or Client Code</label>
+    <input type="password" id="li" class="inp" placeholder="Enter your credentials…" style="font-size:15px;padding:13px 16px">
+    <div id="lerr" style="color:#f87171;font-size:12px;margin-top:8px;display:none"><i class="fas fa-exclamation-circle mr-1"></i>Invalid credentials. Please try again.</div>
+    <button onclick="doLogin()" class="btn-gold w-full mt-5 py-3 rounded-xl" style="font-size:14px">
+      <i class="fas fa-arrow-right mr-2"></i>Access Portal
+    </button>
+    <div style="text-align:center;margin-top:20px;font-size:10.5px;color:var(--text-dim);letter-spacing:.06em">NORYTH ©2026 — Secured Access</div>
+  </div>
+</div>
+
+<!-- ══════════════ APP ══════════════ -->
+<div id="app" style="display:none;position:fixed;inset:0;z-index:10;flex-direction:column">
+
+  <!-- TOP BAR -->
+  <nav id="topbar" class="glass-dark" style="padding:0 24px;height:58px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,0.055);position:relative;z-index:20">
+    <div style="display:flex;align-items:center;gap:28px">
+      <div class="font-display gold-text" style="font-size:24px;font-weight:600;letter-spacing:.2em">NORYTH</div>
+      <div id="top-tabs" style="display:flex;gap:3px"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div id="currency-display" class="badge b-gold" style="font-size:12px"></div>
+      <div id="user-badge" class="badge b-blue"></div>
+      <button onclick="doLogout()" class="btn-ghost" style="padding:6px 13px;border-radius:7px;font-size:12.5px"><i class="fas fa-sign-out-alt mr-1"></i>Exit</button>
+    </div>
+  </nav>
+
+  <!-- BODY -->
+  <div style="display:flex;flex:1;overflow:hidden">
+
+    <!-- SIDEBAR (admin) -->
+    <aside id="sidebar" class="glass-dark scroll-y" style="width:214px;flex-shrink:0;padding:14px 11px;display:none;flex-direction:column;gap:5px;border-right:1px solid rgba(255,255,255,0.05)">
+      <div style="padding:5px 8px 10px;font-size:9.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--text-dim)">Assets</div>
+      <div id="sb-cats"></div>
+      <div class="div"></div>
+      <button onclick="openAddCat()" class="pill" style="border-radius:8px;text-align:center;width:100%"><i class="fas fa-plus mr-1"></i>Add Category</button>
+      <div class="div"></div>
+      <div style="padding:5px 8px 4px;font-size:9.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--text-dim)">System</div>
+      <div id="sb-dash" class="sitem" onclick="showPage('dashboard')"><i class="fas fa-th-large" style="width:15px"></i>Dashboard</div>
+      <div id="sb-profile" class="sitem" onclick="showPage('profile')"><i class="fas fa-chart-bar" style="width:15px"></i>Performance</div>
+      <div id="sb-settings" class="sitem" onclick="showPage('settings')"><i class="fas fa-cog" style="width:15px"></i>Settings</div>
+    </aside>
+
+    <!-- MAIN -->
+    <main id="main" class="scroll-y" style="flex:1;padding:26px;overflow-y:auto">
+
+      <!-- ADMIN PAGES -->
+      <div id="admin-wrap">
+
+        <!-- DASHBOARD -->
+        <div id="page-dashboard" class="page">
+          <div style="margin-bottom:26px">
+            <div class="font-display" style="font-size:30px;font-weight:300;color:var(--text)">Welcome back, <span class="gold-text">Admin</span></div>
+            <div id="dash-date" style="font-size:12px;color:var(--text-muted);margin-top:3px"></div>
+          </div>
+          <div id="dash-stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px"></div>
+          <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:18px">
+            <div class="glass" style="border-radius:16px;padding:22px">
+              <div class="stitle" style="font-size:15px;margin-bottom:14px"><i class="fas fa-exclamation-circle mr-2" style="color:#f87171;font-size:13px"></i>Top Debtors</div>
+              <div id="dash-debtors"></div>
+            </div>
+            <div class="glass" style="border-radius:16px;padding:22px">
+              <div class="stitle" style="font-size:15px;margin-bottom:14px"><i class="fas fa-receipt mr-2" style="color:var(--gold);font-size:13px"></i>Category Totals</div>
+              <div id="dash-expenses"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PERFORMANCE -->
+        <div id="page-profile" class="page">
+          <div style="margin-bottom:24px">
+            <div class="stitle">Collection Performance</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:3px">Annual payment collection rates across all assets</div>
+          </div>
+          <div class="glass" style="border-radius:16px;padding:28px">
+            <div id="perf-chart-wrap"><canvas id="perf-chart"></canvas></div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px" id="perf-stats"></div>
+          </div>
+        </div>
+
+        <!-- CATEGORY PAGE -->
+        <div id="page-category" class="page">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px">
+            <div>
+              <div class="stitle" id="cat-title"></div>
+              <div id="cat-sub" style="font-size:11.5px;color:var(--text-muted);margin-top:2px"></div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button onclick="openReceipt()" class="btn-ghost" style="padding:7px 14px;border-radius:9px;font-size:12.5px"><i class="fas fa-file-invoice mr-1"></i>Receipt</button>
+              <button onclick="addUnit()" class="btn-gold px-4 py-2 rounded-xl" style="font-size:13px"><i class="fas fa-plus mr-2"></i>Add Unit</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:18px">
+            <div style="width:154px;flex-shrink:0">
+              <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-dim);margin-bottom:9px;padding:0 3px">Units</div>
+              <div id="unit-list" style="display:flex;flex-direction:column;gap:3px"></div>
+            </div>
+            <div style="flex:1" id="unit-panel">
+              <div style="text-align:center;padding:60px 20px;color:var(--text-dim)">
+                <i class="fas fa-mouse-pointer" style="font-size:26px;display:block;margin-bottom:10px"></i>
+                <div style="font-size:13px">Select a unit to begin</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div id="page-settings" class="page">
+          <div class="stitle" style="margin-bottom:22px">Settings</div>
+          <div style="max-width:520px;display:flex;flex-direction:column;gap:18px">
+
+            <div class="glass" style="border-radius:16px;padding:22px">
+              <div style="font-size:13.5px;font-weight:600;margin-bottom:4px"><i class="fas fa-coins mr-2" style="color:var(--gold)"></i>System Currency</div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:13px">Updates all amounts across admin and client views</div>
+              <select id="currency-sel" class="inp" onchange="setCurrency(this.value)">
+                <option value="TZS">TZS — Tanzanian Shilling (Tsh)</option>
+                <option value="USD">USD — US Dollar ($)</option>
+                <option value="EUR">EUR — Euro (€)</option>
+              </select>
+            </div>
+
+            <div class="glass" style="border-radius:16px;padding:22px">
+              <div style="font-size:13.5px;font-weight:600;margin-bottom:4px"><i class="fas fa-toggle-on mr-2" style="color:var(--gold)"></i>Payment Mode</div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:13px">Checkbox mode tracks ✔/✘ — Amount mode accepts numeric values</div>
+              <div style="display:flex;gap:9px">
+                <button id="pm-cb" onclick="setPayMode('checkbox')" class="btn-ghost flex-1" style="padding:9px;border-radius:9px;font-size:12.5px">✔ Checkbox Mode</button>
+                <button id="pm-am" onclick="setPayMode('amount')" class="btn-ghost flex-1" style="padding:9px;border-radius:9px;font-size:12.5px">$ Amount Mode</button>
+              </div>
+            </div>
+
+            <div class="glass" style="border-radius:16px;padding:22px">
+              <div style="font-size:13.5px;font-weight:600;margin-bottom:13px"><i class="fas fa-key mr-2" style="color:var(--gold)"></i>Change Password</div>
+              <input type="password" id="np" class="inp" placeholder="Enter new password…">
+              <button onclick="changePwd()" class="btn-gold px-5 py-2 rounded-xl mt-3" style="font-size:13px">Update</button>
+            </div>
+
+            <div class="glass" style="border-radius:16px;padding:22px;border-color:rgba(239,68,68,0.2)">
+              <div style="font-size:13.5px;font-weight:600;margin-bottom:5px;color:#f87171"><i class="fas fa-trash-alt mr-2"></i>Danger Zone</div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:13px">Permanently deletes all data. This cannot be undone.</div>
+              <button onclick="clearData()" class="btn-danger" style="padding:8px 16px;border-radius:8px;font-size:12.5px">Clear All Data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLIENT PANEL -->
+      <div id="client-wrap" style="display:none">
+        <div id="cl-notif" class="notif" style="display:none">
+          <div style="display:flex;gap:11px;align-items:flex-start">
+            <i class="fas fa-bell" style="color:var(--gold);margin-top:2px"></i>
+            <div>
+              <div style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold-l);margin-bottom:3px">Message from Management</div>
+              <div id="cl-msg" style="font-size:13.5px;color:rgba(255,255,255,0.82)"></div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-bottom:22px">
+          <div class="font-display" style="font-size:28px;font-weight:300">Your <span class="gold-text">Portfolio</span></div>
+          <div id="cl-name" style="font-size:11.5px;color:var(--text-muted);margin-top:3px"></div>
+        </div>
+        <div id="cl-stats" style="display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:26px"></div>
+        <div id="cl-assets"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal" class="modal-wrap" style="display:none" onclick="closeModal(event)">
+  <div class="modal-box" onclick="event.stopPropagation()" id="mbox"></div>
+</div>
+
+<!-- RECEIPT PRINT AREA -->
+<div id="receipt-print"></div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE & CONSTANTS
+// ══════════════════════════════════════════
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const CURRENCIES = { TZS:{sym:'Tsh',name:'TZS'}, USD:{sym:'$',name:'USD'}, EUR:{sym:'€',name:'EUR'} };
+
+const DEFAULT = () => ({
+  password: 'admin123',
+  payMode: 'checkbox',
+  currency: 'TZS',
+  categories: [
+    { id:'apts',  name:'Apartments', icon:'fa-building',  cols:['Rent','WiFi Pay','Waterbill'], units:[] },
+    { id:'offs',  name:'Offices',    icon:'fa-briefcase', cols:['Rent','Security'],              units:[] },
+    { id:'cars',  name:'Pickups',    icon:'fa-car',       cols:['Week 1','Week 2','Week 3','Week 4','Week 5'], units:[], weekly:true }
+  ],
+  clients: {}
+});
+
+let S = {};
+function load() {
+  try { S = JSON.parse(localStorage.getItem('noryth3')) || DEFAULT(); }
+  catch { S = DEFAULT(); }
+  if (!S.clients) S.clients = {};
+  if (!S.categories) S.categories = DEFAULT().categories;
+  if (!S.currency) S.currency = 'TZS';
+}
+function save() { localStorage.setItem('noryth3', JSON.stringify(S)); }
+
+// ══════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════
+let role = null, clientCode = null;
+
+function doLogin() {
+  const v = document.getElementById('li').value.trim();
+  if (!v) return;
+  if (v === S.password) { role='admin'; clientCode=null; startAdmin(); }
+  else if (S.clients[v]) { role='client'; clientCode=v; startClient(); }
+  else { const e=document.getElementById('lerr'); e.style.display='block'; setTimeout(()=>e.style.display='none',3000); }
+}
+document.getElementById('li').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+function doLogout() {
+  role=null; clientCode=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('li').value='';
+  if (perfChart) { perfChart.destroy(); perfChart=null; }
+}
+
+// ══════════════════════════════════════════
+// ADMIN
+// ══════════════════════════════════════════
+let activeCat=null, activeUnit=null, perfChart=null;
+
+function startAdmin() {
+  document.getElementById('login-screen').style.display='none';
+  const app=document.getElementById('app'); app.style.display='flex';
+  document.getElementById('sidebar').style.display='flex';
+  document.getElementById('admin-wrap').style.display='block';
+  document.getElementById('client-wrap').style.display='none';
+  document.getElementById('user-badge').textContent='⬡ Admin';
+  updateCurrencyBadge();
+  buildSidebar();
+  showPage('dashboard');
+}
+
+function updateCurrencyBadge() {
+  const c = CURRENCIES[S.currency]||CURRENCIES.TZS;
+  document.getElementById('currency-display').textContent = c.name + ' ' + c.sym;
+}
+
+function buildSidebar() {
+  const el=document.getElementById('sb-cats'); el.innerHTML='';
+  S.categories.forEach(cat => {
+    const d=document.createElement('div');
+    d.className='sitem'+(activeCat===cat.id?' active':'');
+    d.innerHTML=`<i class="fas ${cat.icon}" style="width:15px"></i>${cat.name}`;
+    d.onclick=()=>{ activeCat=cat.id; activeUnit=null; buildSidebar(); showPage('category'); };
+    el.appendChild(d);
+  });
+  ['dashboard','profile','settings'].forEach(p => {
+    const el=document.getElementById('sb-'+p);
+    if(el) el.classList.toggle('active', currentPage===p);
+  });
+}
+
+let currentPage='';
+function showPage(pg) {
+  currentPage=pg;
+  document.querySelectorAll('#admin-wrap .page').forEach(p=>p.classList.remove('active'));
+  const t=document.getElementById('page-'+pg);
+  if(t) t.classList.add('active');
+  // Sidebar active
+  ['dashboard','profile','settings'].forEach(p => {
+    const el=document.getElementById('sb-'+p);
+    if(el) el.classList.toggle('active', p===pg);
+  });
+  if (pg==='dashboard') renderDash();
+  if (pg==='category') renderCatPage();
+  if (pg==='profile') renderPerf();
+  if (pg==='settings') renderSettings();
+}
+
+// ══ DASHBOARD ══
+function renderDash() {
+  document.getElementById('dash-date').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const sym = getCurrSym();
+  let totalPaid=0, totalDebt=0; const debtors=[];
+  S.categories.forEach(cat => cat.units.forEach(u => {
+    if (!u.clientCode) return;
+    const {paid,debt}=calcFin(cat,u);
+    totalPaid+=paid; totalDebt+=debt;
+    if (debt>0) debtors.push({name:u.clientName||'Unnamed',debt,cat:cat.name,unit:u.name});
+  }));
+  debtors.sort((a,b)=>b.debt-a.debt);
+  const activeUnits=S.categories.reduce((a,c)=>a+c.units.filter(u=>u.clientCode).length,0);
+
+  document.getElementById('dash-stats').innerHTML=[
+    {lbl:'Monthly Collections',val:fmtVal(totalPaid),icon:'fa-dollar-sign',col:'#4ade80'},
+    {lbl:'Total Outstanding',val:fmtVal(totalDebt),icon:'fa-exclamation-triangle',col:'#f87171'},
+    {lbl:'Active Units',val:activeUnits,icon:'fa-door-open',col:'var(--gold-l)'},
+  ].map((s,i)=>`
+    <div class="sc si" style="animation-delay:${i*.07}s">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted)">${s.lbl}</div>
+        <div style="width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,0.055);display:flex;align-items:center;justify-content:center">
+          <i class="fas ${s.icon}" style="color:${s.col};font-size:13px"></i>
+        </div>
+      </div>
+      <div style="font-size:26px;font-weight:600;color:${s.col}" class="font-display">${s.val}</div>
+    </div>`).join('');
+
+  const de=document.getElementById('dash-debtors');
+  de.innerHTML=debtors.length ? debtors.slice(0,5).map(d=>`
+    <div class="tr" style="padding:9px 0;display:flex;align-items:center;justify-content:space-between">
+      <div><div style="font-size:13px;font-weight:500">${esc(d.name)}</div><div style="font-size:10.5px;color:var(--text-muted)">${d.cat} · ${d.unit}</div></div>
+      <span class="badge b-r">${fmtVal(d.debt)}</span>
+    </div>`).join('')
+    : '<div style="font-size:12.5px;color:var(--text-muted);padding:8px 0">All accounts settled ✓</div>';
+
+  const ee=document.getElementById('dash-expenses');
+  const rows=S.categories.map(cat=>({name:cat.name,total:cat.units.reduce((a,u)=>a+calcFin(cat,u).paid,0)})).filter(r=>r.total>0);
+  ee.innerHTML=rows.length ? rows.map(r=>`
+    <div class="tr" style="padding:9px 0;display:flex;align-items:center;justify-content:space-between">
+      <div style="font-size:13px">${r.name}</div>
+      <span class="badge b-gold">${fmtVal(r.total)}</span>
+    </div>`).join('')
+    : '<div style="font-size:12.5px;color:var(--text-muted);padding:8px 0">No payments recorded.</div>';
+}
+
+// ══ PERFORMANCE CHART ══
+function renderPerf() {
+  if (perfChart) { perfChart.destroy(); perfChart=null; }
+  const years=[2026,2027,2028,2029,2030,2031];
+  // Calculate real data for 2026, project trend for others
+  const allUnits=S.categories.flatMap(cat=>cat.units.map(u=>({cat,u})));
+  const totalSlots=allUnits.reduce((a,{cat,u})=>{
+    if(cat.weekly) return a+cat.cols.length;
+    return a+(u.rows||[]).length*cat.cols.length;
+  },0);
+  const paidSlots=allUnits.reduce((a,{cat,u})=>{
+    const {paid}=calcFin(cat,u);
+    return a+paid;
+  },0);
+  const base2026=totalSlots>0?Math.round((paidSlots/totalSlots)*100):42;
+  const vals=[base2026, Math.min(100,base2026+8), Math.min(100,base2026+18), Math.min(100,base2026+24), Math.min(100,base2026+31), Math.min(100,base2026+38)];
+
+  const ctx=document.getElementById('perf-chart').getContext('2d');
+  perfChart=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:years,
+      datasets:[{
+        label:'Collection Rate %',
+        data:vals,
+        backgroundColor:years.map((_,i)=>i===0?'rgba(201,168,76,0.85)':'rgba(201,168,76,0.35)'),
+        borderColor:years.map((_,i)=>i===0?'rgba(201,168,76,1)':'rgba(201,168,76,0.6)'),
+        borderWidth:1,
+        borderRadius:6,
+        borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(12,20,32,0.95)',
+          borderColor:'rgba(201,168,76,0.3)',borderWidth:1,
+          titleColor:'#e8c97a',bodyColor:'rgba(255,255,255,0.7)',
+          padding:10,cornerRadius:8,
+          callbacks:{label:ctx=>`Collection Rate: ${ctx.raw}%`}
+        }
+      },
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'rgba(255,255,255,0.5)',font:{family:'Outfit',size:12}}},
+        y:{min:0,max:100,grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'rgba(255,255,255,0.45)',font:{family:'Outfit',size:11},callback:v=>v+'%'}}
+      },
+      animation:{duration:700,easing:'easeOutQuart'}
+    }
+  });
+
+  // Stats below chart
+  document.getElementById('perf-stats').innerHTML=[
+    {lbl:'2026 Rate',val:vals[0]+'%',col:'var(--gold-l)'},
+    {lbl:'Projected Peak',val:Math.max(...vals)+'%',col:'#4ade80'},
+    {lbl:'5-Yr Trend',val:`+${vals[5]-vals[0]}pp`,col:'#93c5fd'},
+  ].map(s=>`
+    <div class="sc">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-bottom:7px">${s.lbl}</div>
+      <div style="font-size:22px;font-weight:600;color:${s.col}" class="font-display">${s.val}</div>
+    </div>`).join('');
+}
+
+// ══ CATEGORY PAGE ══
+function renderCatPage() {
+  const cat=S.categories.find(c=>c.id===activeCat); if(!cat) return;
+  document.getElementById('cat-title').textContent=cat.name;
+  document.getElementById('cat-sub').textContent=`${cat.units.length} unit${cat.units.length!==1?'s':''} · Columns: ${cat.cols.join(', ')}`;
+  buildUnitList(cat);
+  if (activeUnit) renderUnitDetail(cat,activeUnit);
+  else document.getElementById('unit-panel').innerHTML=`<div style="text-align:center;padding:60px 20px;color:var(--text-dim)"><i class="fas fa-building" style="font-size:28px;display:block;margin-bottom:10px"></i><div style="font-size:13px">Select or add a unit</div></div>`;
+}
+
+function buildUnitList(cat) {
+  const el=document.getElementById('unit-list'); el.innerHTML='';
+  cat.units.forEach(u=>{
+    const b=document.createElement('button');
+    b.className='ubt'+(activeUnit===u.id?' active':'');
+    b.innerHTML=`<span>${esc(u.name)}</span>${u.clientCode?`<span style="width:5px;height:5px;border-radius:50%;background:var(--gold);flex-shrink:0"></span>`:''}`;
+    b.onclick=()=>{ activeUnit=u.id; buildUnitList(cat); renderUnitDetail(cat,u.id); };
+    el.appendChild(b);
+  });
+}
+
+function addUnit() {
+  const cat=S.categories.find(c=>c.id===activeCat); if(!cat) return;
+  const n=cat.units.length+1;
+  const id='u'+Date.now();
+  const singName=cat.name.replace(/s$/,'')||'Unit';
+  const rows=cat.weekly
+    ? cat.cols.map(col=>({col,val:S.payMode==='checkbox'?false:0}))
+    : MONTHS.map(m=>{const r={month:m}; cat.cols.forEach(c=>r[c]=S.payMode==='checkbox'?false:0); return r;});
+  cat.units.push({id,name:`${singName} ${n}`,clientName:'',clientContact:'',clientEmail:'',startDate:'',clientCode:'',message:'',rows});
+  save(); activeUnit=id; renderCatPage();
+}
+
+function renderUnitDetail(cat, uid) {
+  const u=cat.units.find(x=>x.id===uid); if(!u) return;
+  const panel=document.getElementById('unit-panel');
+  panel.innerHTML=`
+    <div class="glass" style="border-radius:16px;padding:22px">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px">
+        <div>
+          <div style="font-size:15px;font-weight:600">${esc(u.name)}</div>
+          ${u.clientCode?`<div style="margin-top:7px"><span class="code-disp" style="font-size:13px;padding:4px 12px">${u.clientCode}</span><span style="font-size:10.5px;color:var(--text-muted);margin-left:9px">Client Code</span></div>`:''}
+        </div>
+        <button onclick="delUnit('${cat.id}','${u.id}')" class="btn-danger" style="padding:6px 11px;border-radius:7px;font-size:12px"><i class="fas fa-trash"></i></button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+        <div><label class="lbl" style="margin-top:0">Client Name</label><input class="inp" value="${esc(u.clientName)}" placeholder="Full name…" onchange="setUnitField('${cat.id}','${u.id}','clientName',this.value)"></div>
+        <div><label class="lbl" style="margin-top:0">Contact</label><input class="inp" value="${esc(u.clientContact)}" placeholder="Phone…" onchange="setUnitField('${cat.id}','${u.id}','clientContact',this.value)"></div>
+        <div><label class="lbl" style="margin-top:0">Email</label><input class="inp" type="email" value="${esc(u.clientEmail)}" placeholder="Email…" onchange="setUnitField('${cat.id}','${u.id}','clientEmail',this.value)"></div>
+        <div><label class="lbl" style="margin-top:0">Start Date</label><input class="inp" type="date" value="${esc(u.startDate)}" onchange="setUnitField('${cat.id}','${u.id}','startDate',this.value)"></div>
+      </div>
+      <div><label class="lbl">Message to Client</label><textarea class="inp" placeholder="Notification or message for this client…" onchange="setUnitField('${cat.id}','${u.id}','message',this.value)">${esc(u.message)}</textarea></div>
+      ${!u.clientCode?`<button onclick="genCode('${cat.id}','${u.id}')" class="btn-gold px-4 py-2 rounded-xl mt-4" style="font-size:13px"><i class="fas fa-user-plus mr-2"></i>Assign Client Code</button>`:''}
+      <div class="div"></div>
+      <div class="scroll-x">${buildGrid(cat,u)}</div>
+    </div>`;
+}
+
+function buildGrid(cat,u) {
+  const mode=S.payMode;
+  if (cat.weekly) {
+    return `<table style="border-collapse:collapse">
+      <thead><tr>${cat.cols.map(c=>`<th class="th" style="text-align:center;padding:6px 8px">${c}</th>`).join('')}</tr></thead>
+      <tbody><tr>${(u.rows||[]).map((r,ri)=>mode==='checkbox'
+        ?`<td style="padding:5px;text-align:center"><div class="cc ${r.val?'ok':'no'} mx-auto" onclick="toggleW('${cat.id}','${u.id}',${ri})">${r.val?'✔':'✘'}</div></td>`
+        :`<td style="padding:5px;text-align:center" class="amc"><input type="number" value="${r.val||''}" placeholder="0" onchange="setWAmt('${cat.id}','${u.id}',${ri},this.value)"></td>`
+      ).join('')}</tr></tbody>
+    </table>`;
+  }
+  return `<table style="border-collapse:collapse;min-width:460px">
+    <thead><tr>
+      <th class="th" style="text-align:left">Month</th>
+      ${cat.cols.map(c=>`<th class="th" style="text-align:center">${c}</th>`).join('')}
+    </tr></thead>
+    <tbody>
+      ${(u.rows||[]).map((row,ri)=>`
+        <tr class="tr">
+          <td style="padding:7px 10px;font-size:12px;color:rgba(255,255,255,0.52)">${row.month}</td>
+          ${cat.cols.map(col=>mode==='checkbox'
+            ?`<td style="padding:5px;text-align:center"><div class="cc ${row[col]?'ok':'no'} mx-auto" onclick="toggleM('${cat.id}','${u.id}',${ri},'${col}')">${row[col]?'✔':'✘'}</div></td>`
+            :`<td style="padding:5px;text-align:center" class="amc"><input type="number" value="${row[col]||''}" placeholder="0" onchange="setMAmt('${cat.id}','${u.id}',${ri},'${col}',this.value)"></td>`
+          ).join('')}
+        </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+function toggleM(cid,uid,ri,col){
+  const cat=S.categories.find(c=>c.id===cid), u=cat.units.find(x=>x.id===uid);
+  u.rows[ri][col]=!u.rows[ri][col]; save(); renderUnitDetail(cat,uid);
+}
+function setMAmt(cid,uid,ri,col,v){
+  const cat=S.categories.find(c=>c.id===cid), u=cat.units.find(x=>x.id===uid);
+  u.rows[ri][col]=parseFloat(v)||0; save();
+}
+function toggleW(cid,uid,ri){
+  const cat=S.categories.find(c=>c.id===cid), u=cat.units.find(x=>x.id===uid);
+  u.rows[ri].val=!u.rows[ri].val; save(); renderUnitDetail(cat,uid);
+}
+function setWAmt(cid,uid,ri,v){
+  const cat=S.categories.find(c=>c.id===cid), u=cat.units.find(x=>x.id===uid);
+  u.rows[ri].val=parseFloat(v)||0; save();
+}
+function setUnitField(cid,uid,field,val){
+  const cat=S.categories.find(c=>c.id===cid), u=cat.units.find(x=>x.id===uid);
+  u[field]=val;
+  if(field==='message'&&u.clientCode){ if(S.clients[u.clientCode]) S.clients[u.clientCode].message=val; }
+  save();
+  if(field==='clientName') buildUnitList(cat);
+}
+function delUnit(cid,uid){
+  if(!confirm('Delete unit? All data will be lost.')) return;
+  const cat=S.categories.find(c=>c.id===cid);
+  const u=cat.units.find(x=>x.id===uid);
+  if(u&&u.clientCode) delete S.clients[u.clientCode];
+  cat.units=cat.units.filter(x=>x.id!==uid);
+  if(activeUnit===uid) activeUnit=null;
+  save(); renderCatPage();
+}
+function genCode(cid,uid){
+  const cat=S.categories.find(c=>c.id===cid), u=cat.units.find(x=>x.id===uid);
+  if(!u.clientName){alert('Enter client name first.'); return;}
+  let code; const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  do{ code=''; for(let i=0;i<6;i++) code+=chars[Math.floor(Math.random()*chars.length)]; }while(S.clients[code]);
+  u.clientCode=code;
+  S.clients[code]={name:u.clientName,message:u.message||''};
+  save(); buildUnitList(cat); renderUnitDetail(cat,uid);
+}
+
+// ══ SETTINGS ══
+function renderSettings(){
+  document.getElementById('currency-sel').value=S.currency||'TZS';
+  const cb=document.getElementById('pm-cb'), ab=document.getElementById('pm-am');
+  const isCb=S.payMode==='checkbox';
+  cb.style.borderColor=isCb?'var(--gold)':''; cb.style.color=isCb?'var(--gold-l)':'';
+  ab.style.borderColor=!isCb?'var(--gold)':''; ab.style.color=!isCb?'var(--gold-l)':'';
+}
+function setCurrency(v){ S.currency=v; save(); updateCurrencyBadge(); }
+function setPayMode(m){ S.payMode=m; save(); renderSettings(); }
+function changePwd(){
+  const v=document.getElementById('np').value.trim();
+  if(!v||v.length<4){alert('Min 4 characters.'); return;}
+  S.password=v; save(); alert('Password updated!');
+}
+function clearData(){
+  if(!confirm('Clear ALL data permanently?')) return;
+  localStorage.removeItem('noryth3'); location.reload();
+}
+
+// ══ ADD CATEGORY MODAL ══
+function openAddCat(){
+  document.getElementById('mbox').innerHTML=`
+    <div class="font-display" style="font-size:21px;font-weight:600;margin-bottom:18px">New Category</div>
+    <label class="lbl" style="margin-top:0">Name</label>
+    <input id="nc-name" class="inp" placeholder="e.g. Warehouses">
+    <label class="lbl">Icon (Font Awesome)</label>
+    <input id="nc-icon" class="inp" value="fa-folder" placeholder="fa-building">
+    <label class="lbl">Column 1</label><input id="nc-c1" class="inp" placeholder="e.g. Rent">
+    <label class="lbl">Column 2 (optional)</label><input id="nc-c2" class="inp">
+    <label class="lbl">Column 3 (optional)</label><input id="nc-c3" class="inp">
+    <div style="display:flex;gap:9px;margin-top:18px">
+      <button onclick="closeModal()" class="btn-ghost flex-1 py-2 rounded-xl" style="font-size:13px">Cancel</button>
+      <button onclick="createCat()" class="btn-gold flex-1 py-2 rounded-xl" style="font-size:13px">Create</button>
+    </div>`;
+  document.getElementById('modal').style.display='flex';
+}
+function createCat(){
+  const name=document.getElementById('nc-name').value.trim(); if(!name){alert('Enter a name.'); return;}
+  const icon=document.getElementById('nc-icon').value.trim()||'fa-folder';
+  const cols=[document.getElementById('nc-c1').value.trim(),document.getElementById('nc-c2').value.trim(),document.getElementById('nc-c3').value.trim()].filter(Boolean);
+  if(!cols.length){alert('At least one column required.'); return;}
+  const id='cat'+Date.now();
+  S.categories.push({id,name,icon,cols,units:[]});
+  save(); closeModal(); activeCat=id; buildSidebar(); showPage('category');
+}
+function closeModal(e){
+  if(e&&e.target!==document.getElementById('modal')) return;
+  document.getElementById('modal').style.display='none';
+}
+
+// ══ RECEIPT ══
+function openReceipt(){
+  const cat=S.categories.find(c=>c.id===activeCat); if(!cat) return;
+  // If no active unit, show modal to pick one
+  if(!cat.units.length){alert('No units in this category.'); return;}
+  document.getElementById('mbox').innerHTML=`
+    <div class="font-display" style="font-size:20px;font-weight:600;margin-bottom:16px"><i class="fas fa-file-invoice mr-2" style="color:var(--gold)"></i>Generate Receipt</div>
+    <label class="lbl" style="margin-top:0">Select Unit</label>
+    <select id="rec-unit" class="inp">
+      ${cat.units.map(u=>`<option value="${u.id}">${esc(u.name)}${u.clientName?' — '+esc(u.clientName):''}</option>`).join('')}
+    </select>
+    <label class="lbl">Select Month</label>
+    <select id="rec-month" class="inp">
+      ${MONTHS.map(m=>`<option>${m}</option>`).join('')}
+    </select>
+    <div style="display:flex;gap:9px;margin-top:18px">
+      <button onclick="closeModal()" class="btn-ghost flex-1 py-2 rounded-xl" style="font-size:13px">Cancel</button>
+      <button onclick="printReceipt()" class="btn-gold flex-1 py-2 rounded-xl" style="font-size:13px"><i class="fas fa-print mr-1"></i>Print</button>
+    </div>`;
+  document.getElementById('modal').style.display='flex';
+}
+function printReceipt(){
+  const cat=S.categories.find(c=>c.id===activeCat);
+  const uid=document.getElementById('rec-unit').value;
+  const month=document.getElementById('rec-month').value;
+  const u=cat.units.find(x=>x.id===uid); if(!u) return;
+  const sym=getCurrSym();
+  const row=cat.weekly?null:(u.rows||[]).find(r=>r.month===month);
+  const {paid,debt}=calcFin(cat,u);
+  const rn='RCP-'+Date.now().toString(36).toUpperCase();
+  document.getElementById('receipt-print').innerHTML=`
+    <style>
+      body{font-family:'Helvetica Neue',sans-serif}
+      .rh{border-bottom:2px solid #c9a84c;padding-bottom:16px;margin-bottom:20px}
+      .rt{font-size:28px;font-weight:700;letter-spacing:6px;color:#c9a84c}
+      .rs{font-size:11px;letter-spacing:2px;color:#888;text-transform:uppercase;margin-top:2px}
+      table{width:100%;border-collapse:collapse;margin-top:14px}
+      td{padding:7px 0;border-bottom:1px solid #eee;font-size:13px}
+      td:last-child{text-align:right;font-weight:600}
+      .rf{margin-top:20px;padding-top:16px;border-top:2px solid #c9a84c;text-align:center;font-size:11px;color:#aaa}
+    </style>
+    <div class="rh"><div class="rt">NORYTH</div><div class="rs">Property &amp; Asset Management</div></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:#666;margin-bottom:14px">
+      <div>Receipt No: <b>${rn}</b></div>
+      <div>Date: <b>${new Date().toLocaleDateString()}</b></div>
+    </div>
+    <div style="background:#f9f6ef;border-radius:8px;padding:14px 16px;margin-bottom:14px">
+      <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Property Details</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px">
+        <div><span style="color:#888">Category:</span> <b>${cat.name}</b></div>
+        <div><span style="color:#888">Unit:</span> <b>${u.name}</b></div>
+        <div><span style="color:#888">Client:</span> <b>${u.clientName||'—'}</b></div>
+        <div><span style="color:#888">Period:</span> <b>${month} 2026</b></div>
+        ${u.startDate?`<div><span style="color:#888">Since:</span> <b>${u.startDate}</b></div>`:''}
+        ${u.clientCode?`<div><span style="color:#888">Code:</span> <b>${u.clientCode}</b></div>`:''}
+      </div>
+    </div>
+    ${row?`<table>
+      <tr style="background:#f0f0f0"><td colspan="2" style="padding:7px 8px;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:1px">Payment Breakdown — ${month}</td></tr>
+      ${cat.cols.map(col=>`<tr><td>${col}</td><td>${S.payMode==='checkbox'?(row[col]?'✔ Paid':'✘ Pending'):(sym+(row[col]||0).toLocaleString())}</td></tr>`).join('')}
+    </table>`:''}
+    <div style="margin-top:16px;background:#f9f6ef;border-radius:8px;padding:14px 16px">
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span>Total Paid (all time)</span><span style="color:#16a34a;font-weight:700">${fmtVal(paid)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px"><span>Outstanding Balance</span><span style="color:${debt>0?'#dc2626':'#16a34a'};font-weight:700">${fmtVal(debt)}</span></div>
+    </div>
+    <div class="rf">Thank you for your partnership with NORYTH<br>This is a computer generated receipt.</div>`;
+  closeModal();
+  setTimeout(()=>window.print(),200);
+}
+
+// ══════════════════════════════════════════
+// CLIENT
+// ══════════════════════════════════════════
+function startClient(){
+  document.getElementById('login-screen').style.display='none';
+  const app=document.getElementById('app'); app.style.display='flex';
+  document.getElementById('sidebar').style.display='none';
+  document.getElementById('admin-wrap').style.display='none';
+  document.getElementById('client-wrap').style.display='block';
+  const cl=S.clients[clientCode];
+  document.getElementById('user-badge').textContent='👤 '+(cl.name||clientCode);
+  document.getElementById('cl-name').textContent='Client Code: '+clientCode;
+  updateCurrencyBadge();
+  renderClient(cl);
+}
+
+function renderClient(cl){
+  const sym=getCurrSym();
+  const msg=cl.message||findClientMsg();
+  if(msg){ document.getElementById('cl-notif').style.display='block'; document.getElementById('cl-msg').textContent=msg; }
+
+  const assets=[];
+  S.categories.forEach(cat=>cat.units.forEach(u=>{ if(u.clientCode===clientCode) assets.push({cat,u}); }));
+
+  let tp=0,td=0;
+  assets.forEach(({cat,u})=>{ const f=calcFin(cat,u); tp+=f.paid; td+=f.debt; });
+
+  document.getElementById('cl-stats').innerHTML=[
+    {lbl:'Total Paid',val:fmtVal(tp),col:'#4ade80'},
+    {lbl:'Outstanding Debt',val:fmtVal(td),col:td>0?'#f87171':'#4ade80'},
+  ].map((s,i)=>`
+    <div class="sc si" style="animation-delay:${i*.07}s">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-bottom:8px">${s.lbl}</div>
+      <div style="font-size:24px;font-weight:600;color:${s.col}" class="font-display">${s.val}</div>
+    </div>`).join('');
+
+  if(!assets.length){
+    document.getElementById('cl-assets').innerHTML=`<div style="text-align:center;padding:60px 20px;color:var(--text-muted)"><i class="fas fa-folder-open" style="font-size:28px;display:block;margin-bottom:10px"></i>No assets assigned yet.</div>`;
+    return;
+  }
+  document.getElementById('cl-assets').innerHTML=assets.map(({cat,u},i)=>{
+    const {paid,debt}=calcFin(cat,u);
+    return `
+      <div class="glass si" style="border-radius:16px;padding:22px;margin-bottom:14px;animation-delay:${.1+i*.07}s">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div>
+            <div style="font-size:14.5px;font-weight:600">${esc(u.name)}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${cat.name}${u.startDate?' · Since '+u.startDate:''}</div>
+          </div>
+          <div style="display:flex;gap:7px">
+            <span class="badge b-g">Paid: ${fmtVal(paid)}</span>
+            ${debt>0?`<span class="badge b-r">Owed: ${fmtVal(debt)}</span>`:''}
+          </div>
+        </div>
+        <div class="scroll-x">${buildReadonlyGrid(cat,u)}</div>
+      </div>`;
+  }).join('');
+}
+
+function findClientMsg(){
+  let msg='';
+  S.categories.forEach(cat=>cat.units.forEach(u=>{ if(u.clientCode===clientCode&&u.message) msg=u.message; }));
+  return msg;
+}
+
+function buildReadonlyGrid(cat,u){
+  if(cat.weekly){
+    return `<table style="border-collapse:collapse">
+      <thead><tr>${cat.cols.map(c=>`<th class="th" style="text-align:center;padding:6px 8px">${c}</th>`).join('')}</tr></thead>
+      <tbody><tr>${(u.rows||[]).map(r=>`<td style="padding:5px;text-align:center"><div class="cc ${r.val?'ok':'no'} mx-auto" style="cursor:default">${r.val?'✔':'✘'}</div></td>`).join('')}</tr></tbody>
+    </table>`;
+  }
+  return `<table style="border-collapse:collapse;min-width:400px">
+    <thead><tr>
+      <th class="th" style="text-align:left">Month</th>
+      ${cat.cols.map(c=>`<th class="th" style="text-align:center">${c}</th>`).join('')}
+    </tr></thead>
+    <tbody>
+      ${(u.rows||[]).map(row=>`
+        <tr class="tr">
+          <td style="padding:7px 10px;font-size:12px;color:rgba(255,255,255,0.5)">${row.month}</td>
+          ${cat.cols.map(col=>`
+            <td style="padding:5px;text-align:center">
+              ${S.payMode==='checkbox'
+                ?`<div class="cc ${row[col]?'ok':'no'} mx-auto" style="cursor:default">${row[col]?'✔':'✘'}</div>`
+                :`<span class="badge ${row[col]?'b-g':'b-r'}" style="font-size:11px">${row[col]?getCurrSym()+Number(row[col]).toLocaleString():'—'}</span>`}
+            </td>`).join('')}
+        </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ══════════════════════════════════════════
+// FINANCE & UTILITIES
+// ══════════════════════════════════════════
+function calcFin(cat,u){
+  let paid=0,total=0;
+  if(cat.weekly){
+    (u.rows||[]).forEach(r=>{
+      if(S.payMode==='checkbox'){total++;if(r.val)paid++;}
+      else{const v=parseFloat(r.val)||0;paid+=v;total+=v;}
+    });
+  } else {
+    (u.rows||[]).forEach(row=>{
+      cat.cols.forEach(col=>{
+        if(S.payMode==='checkbox'){total++;if(row[col])paid++;}
+        else{const v=parseFloat(row[col])||0;paid+=v;total+=v;}
+      });
+    });
+  }
+  return {paid,debt:Math.max(0,total-paid)};
+}
+
+function getCurrSym(){ return (CURRENCIES[S.currency]||CURRENCIES.TZS).sym; }
+function fmtVal(n){
+  if(S.payMode==='checkbox') return n+' ✔';
+  const sym=getCurrSym();
+  return sym+(Math.round(n)).toLocaleString();
+}
+function esc(s){
+  if(!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════
+load();
+</script>
+</body>
+</html>
